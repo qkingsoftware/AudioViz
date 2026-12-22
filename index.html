@@ -4,69 +4,150 @@
     <meta charset="UTF-8">
     <title>Audio Visualizer</title>
 </head>
+<style>
+    body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background: #1a0d0a;
+        font-family: sans-serif;
+        color: #ccc;
+    }
+    #stage {
+        position: relative;
+        width: 768px;
+        max-width: 100%;
+        image-rendering: pixelated;
+    }
+    #fireplace {
+        display: block;
+        width: 100%;
+        image-rendering: pixelated;
+    }
+    #canvas {
+        position: absolute;
+        left: 19.5%;
+        top: 28.9%;
+        width: 61.5%;
+        height: 70.4%;
+        pointer-events: none;
+        z-index: 1;   
+    }
+    #firewood {
+        position: absolute;
+        left: 20.5%;
+        width: 61.5%;
+        bottom: 0.7%;
+        height: auto;
+        z-index: 2;
+        pointer-events: none;
+    }
+
+    /* ornaments :3 */
+    .ornament {
+        position: absolute;
+        width: 8%;
+        height: auto;
+        pointer-events: none;
+        z-index: 3;
+    }
+
+    #ornament1 {
+        left: 70%;
+        top: 10%;
+        width: 80px;
+        height: auto;
+    }
+
+    #ornament2 {
+        left: 2%;
+        top: 40%;
+        width: 100px;
+        height: auto;
+    }
+</style>
 <body>
     <input type="file" id="file" accept="audio/*">
     <audio id="audio" controls></audio>
-    <canvas id="canvas" width="800" height="300"></canvas>
+    <div id="stage">
+        <img id="fireplace" src="fireplace.png" alt="">
+        <img id="firewood" src="firewood.png" alt="">
+        <img class="ornament" id="ornament1" src="ornament1.png" alt="">
+        <img class="ornament" id="ornament2" src="ornament2.png" alt="">
+        <canvas id="canvas" width="145" height="84"></canvas>
+    </div>
 
     <script>
-        const file = document.getElementById("file"); // file uploader
-        const audio = document.getElementById("audio"); // you play audio through this
-        const canvas = document.getElementById("canvas"); // the tag we draw our visualizer to
-        const ctx = canvas.getContext("2d"); // allows us to draw to the canvas
+    const file = document.getElementById("file");
+    const audio = document.getElementById("audio");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
 
-        file.onchange = () => { // makes the function run whenever you upload a file
-            if (!file.files.length) return; // only run if a file was selected
+    canvas.width = 96;
+    canvas.height = 72;
 
-            audio.src = URL.createObjectURL(file.files[0]); // turn your audio into usable data for your script
-        };
+    const BANDS = 32;
 
-        let audioCtx; // lets us interact with the browser's audio
-        let analyzer; // the audio analyzer!
-        let data; // frequency data
+    file.onchange = () => {
+        if (!file.files.length) return;
+        audio.src = URL.createObjectURL(file.files[0]);
+    };
 
-        audio.onplay = () => { // upon playing the song
-        if (!audioCtx) { // make sure everything is only initialized once
-            audioCtx = new AudioContext(); // if the browser-audio connection doesn't exist, create it!
+    let audioCtx, analyzer, data;
 
-            const source = audioCtx.createMediaElementSource(audio); // audio source
+    audio.onplay = () => {
+        if (!audioCtx) {
+            audioCtx = new AudioContext();
+            const source = audioCtx.createMediaElementSource(audio);
             analyzer = audioCtx.createAnalyser();
-
-            source.connect(analyzer); // connect analyzer to the audio 
-            analyzer.connect(audioCtx.destination); // send to your speakers
-
-            analyzer.fftSize = 512; // scary fast fourier transform, the math that lets this happen
-            analyzer.smoothingTimeConstant = 0.5;
-
-            data = new Uint8Array(analyzer.frequencyBinCount); // array of frequencies!
-
+            source.connect(analyzer);
+            analyzer.connect(audioCtx.destination);
+            analyzer.fftSize = 512;
+            analyzer.smoothingTimeConstant = 0.7;
+            data = new Uint8Array(analyzer.frequencyBinCount);
             draw();
         }
-
         audioCtx.resume();
     };
 
-    // Im not sure what kind of visualizer to make
-    // I want something unique
-    function draw() { // define a function called 'draw'
+    function draw() {
         analyzer.getByteFrequencyData(data);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        ctx.clearRect(0, 0, canvas.width, canvas.height); // clear any other rectangles
+        const usable = Math.floor(data.length * 0.7);
+        const barWidth = canvas.width / BANDS;
+        const center = (BANDS - 1) / 2;
 
-        const barWidth = canvas.width / data.length; // define a bar width
+        for (let i = 0; i < BANDS; i++) {
+            const start = Math.floor(i * usable / BANDS);
+            const end = Math.floor((i + 1) * usable / BANDS);
+            let sum = 0;
+            for (let j = start; j < end; j++) sum += data[j];
+            const level = sum / (end - start) / 255;
 
-        for (let i = 0; i < data.length; i++) { // loop through all frequencies in our data
-            const height = (data[i] / 255) * canvas.height;
-            ctx.fillStyle = `hsl(${i / data.length * 360 + 5}, 80%, 60%)`;
+            const envelope = 1 - Math.abs(i - center) / (center + 1) * 0.6;
+            const height = Math.min(canvas.height, Math.floor(level * envelope * canvas.height * 1.6));
 
+            for (let y = 0; y < height; y++) {
+                const t = y / height;
+                if (t < 0.10) ctx.fillStyle = "#fff6cc";
+                else if (t < 0.5) ctx.fillStyle = "#ffd147";
+                else if (t < 0.7) ctx.fillStyle = "#ff7726";
+                else ctx.fillStyle = "#d92b3a";
 
-            ctx.fillRect(
-                i * barWidth,
-                canvas.height - height,
-                barWidth - 0,
-                height
-            ); // create one bar!
+                ctx.fillRect(
+                    Math.floor(i * barWidth),
+                    canvas.height - 1 - y,
+                    Math.floor(barWidth) - 1,
+                    1
+                );
+            }
         }
+
         requestAnimationFrame(draw);
     }
     </script>

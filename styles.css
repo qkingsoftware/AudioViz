@@ -4,12 +4,16 @@
 
 .gift {
     position: absolute;
-    width: 40px;
+    width: 70px;
     height: auto;
     transform: translate(-50%, -50%);
     cursor: pointer;
     z-index: 4;
+    display: inline-block;
+    transform-origin: top center;
+    animation: sway 3s ease-in-out infinite;
 }
+
 
 #picker {
     display: flex;
@@ -91,4 +95,30 @@ dialog form, dialog p, dialog textarea, dialog input {
 
 #canvas {
     image-rendering: pixelated;
+}
+
+button,
+input[type="button"],
+input[type="submit"],
+input[type="reset"] {
+  background-color: red;
+  border-color: #165b33;
+  border-radius: 25px;
+}
+
+button:hover,
+input[type="button"]:hover,
+input[type="submit"]:hover,
+input[type="reset"]:hover {
+  background-color: #b01c1e;
+  transform: scale(1.01);
+}
+
+@keyframes sway {
+  0%, 100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
 }

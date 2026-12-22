@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Audio Visualizer</title>
+    <title>The Christmas Fireplace</title>
+    <link rel="stylesheet" href="styles.css">
 </head>
 <style>
     body {
@@ -16,6 +17,12 @@
         background: #1a0d0a;
         font-family: sans-serif;
         color: #ccc;
+        background-image: url("background.png");
+        background-size: 100% 100%;
+        background-repeat: no-repeat;
+        background-position: center;
+        image-rendering: pixelated;
+        z-index: -1;
     }
     #stage {
         position: relative;
@@ -69,11 +76,15 @@
         width: 100px;
         height: auto;
     }
+
+    
 </style>
 <body>
     <input type="file" id="file" accept="audio/*">
     <audio id="audio" controls></audio>
-    <div id="stage">
+    <div id="header"><p id="count">0 Gifts!</p></div>
+
+    <div id="tree">
         <img id="fireplace" src="fireplace.png" alt="">
         <img id="firewood" src="firewood.png" alt="">
         <img class="ornament" id="ornament1" src="ornament1.png" alt="">
@@ -81,75 +92,110 @@
         <canvas id="canvas" width="145" height="84"></canvas>
     </div>
 
-    <script>
-    const file = document.getElementById("file");
-    const audio = document.getElementById("audio");
-    const canvas = document.getElementById("canvas");
-    const ctx = canvas.getContext("2d");
+    <button id="hangButton">leave me a gift!</button>
+    <button id="cancelButton" class="outline" hidden>cancel</button>
+    <p id="hint" hidden>Tap where you want your gift to be!</p>
 
-    canvas.width = 96;
-    canvas.height = 72;
+    <dialog id="writeBox">
+        <form id="form">
+            <h2>gimme gift :></h2>
+            <p>pick a gift :3</p>
+            <div id="picker">
+                <label><input type="radio" name="gift" value="ornament1.png" checked><img src="ornament1.png" alt="Sock"></label>
+                <label><input type="radio" name="gift" value="ornament2.png"><img src="ornament2.png" alt="Blahaj"></label>
+                <label><input type="radio" name="gift" value="gift3.png"><img src="gift3.png" alt="Gift 3"></label>
+            </div>
+            <label for="nameInput">your name</label>
+            <input id="nameInput" type="text" maxlength="30" required>
+            <label for="messageInput">your message</label>
+            <textarea id="messageInput" maxlength="200" rows="4" required></textarea>
+            <p class="note">Everyone can see this message!</p>
+            <button type="submit">hang gift on fireplace :D</button>
+            <button type="button" id="formCancel" class="outline">cancel</button>
+        </form>
+    </dialog>
 
-    const BANDS = 32;
+    <dialog id="readBox">
+        <img id="readGift" alt="" width="80">
+        <p id="readMessage"></p>
+        <p id="readName" class="note"></p>
+        <button id="closeButton" class="outline">close</button>
+    </dialog>
 
-    file.onchange = () => {
-        if (!file.files.length) return;
-        audio.src = URL.createObjectURL(file.files[0]);
-    };
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="script.js"></script>
+    <script src="visualizer.js"></script>
+</body>
+<script>
+const file = document.getElementById("file");
+const audio = document.getElementById("audio");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
 
-    let audioCtx, analyzer, data;
+canvas.width = 96;
+canvas.height = 72;
 
-    audio.onplay = () => {
-        if (!audioCtx) {
-            audioCtx = new AudioContext();
-            const source = audioCtx.createMediaElementSource(audio);
-            analyzer = audioCtx.createAnalyser();
-            source.connect(analyzer);
-            analyzer.connect(audioCtx.destination);
-            analyzer.fftSize = 512;
-            analyzer.smoothingTimeConstant = 0.7;
-            data = new Uint8Array(analyzer.frequencyBinCount);
-            draw();
-        }
-        audioCtx.resume();
-    };
+const BANDS = 32;
 
-    function draw() {
-        analyzer.getByteFrequencyData(data);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+file.onchange = () => {
+    if (!file.files.length) return;
+    audio.src = URL.createObjectURL(file.files[0]);
+};
 
-        const usable = Math.floor(data.length * 0.7);
-        const barWidth = canvas.width / BANDS;
-        const center = (BANDS - 1) / 2;
+let audioCtx, analyzer, data;
 
-        for (let i = 0; i < BANDS; i++) {
-            const start = Math.floor(i * usable / BANDS);
-            const end = Math.floor((i + 1) * usable / BANDS);
-            let sum = 0;
-            for (let j = start; j < end; j++) sum += data[j];
-            const level = sum / (end - start) / 255;
-
-            const envelope = 1 - Math.abs(i - center) / (center + 1) * 0.6;
-            const height = Math.min(canvas.height, Math.floor(level * envelope * canvas.height * 1.6));
-
-            for (let y = 0; y < height; y++) {
-                const t = y / height;
-                if (t < 0.10) ctx.fillStyle = "#fff6cc";
-                else if (t < 0.5) ctx.fillStyle = "#ffd147";
-                else if (t < 0.7) ctx.fillStyle = "#ff7726";
-                else ctx.fillStyle = "#d92b3a";
-
-                ctx.fillRect(
-                    Math.floor(i * barWidth),
-                    canvas.height - 1 - y,
-                    Math.floor(barWidth) - 1,
-                    1
-                );
-            }
-        }
-
-        requestAnimationFrame(draw);
+audio.onplay = () => {
+    if (!audioCtx) {
+        audioCtx = new AudioContext();
+        const source = audioCtx.createMediaElementSource(audio);
+        analyzer = audioCtx.createAnalyser();
+        source.connect(analyzer);
+        analyzer.connect(audioCtx.destination);
+        analyzer.fftSize = 512;
+        analyzer.smoothingTimeConstant = 0.7;
+        data = new Uint8Array(analyzer.frequencyBinCount);
+        draw();
     }
-    </script>
+    audioCtx.resume();
+};
+
+function draw() {
+    analyzer.getByteFrequencyData(data);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const usable = Math.floor(data.length * 0.7);
+    const barWidth = canvas.width / BANDS;
+    const center = (BANDS - 1) / 2;
+
+    for (let i = 0; i < BANDS; i++) {
+        const start = Math.floor(i * usable / BANDS);
+        const end = Math.floor((i + 1) * usable / BANDS);
+        let sum = 0;
+        for (let j = start; j < end; j++) sum += data[j];
+        const level = sum / (end - start) / 255;
+
+        const envelope = 1 - Math.abs(i - center) / (center + 1) * 0.6;
+        const height = Math.min(canvas.height, Math.floor(level * envelope * canvas.height * 1.6));
+
+        for (let y = 0; y < height; y++) {
+            const t = y / height;
+            if (t < 0.10) ctx.fillStyle = "#fff6cc";
+            else if (t < 0.5) ctx.fillStyle = "#ffd147";
+            else if (t < 0.7) ctx.fillStyle = "#ff7726";
+            else ctx.fillStyle = "#d92b3a";
+
+            ctx.fillRect(
+                Math.floor(i * barWidth),
+                canvas.height - 1 - y,
+                Math.floor(barWidth) - 1,
+                1
+            );
+        }
+    }
+
+    requestAnimationFrame(draw);
+}
+</script>
 </body>
 </html>

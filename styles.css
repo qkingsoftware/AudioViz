@@ -1,0 +1,94 @@
+#tree.placing {
+    cursor: crosshair;
+}
+
+.gift {
+    position: absolute;
+    width: 40px;
+    height: auto;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    z-index: 4;
+}
+
+#picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    overflow-x: hidden;
+}   
+
+#picker input {
+    position: absolute;
+    opacity: 0;
+}
+
+#picker img {
+    width: 56px;
+    height: 56px;
+    padding: 4px;
+    object-fit: contain;
+    border: 3px solid transparent;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+#picker input:checked + img {
+    border-color: green;
+    background: #e5f3e9;
+}
+
+dialog {
+    background: #132a47;
+    color: white;
+    border: 2px solid rgb(255, 77, 0);
+    padding: 20px;
+    overflow-x: hidden;
+}
+
+label {
+    display: block;
+    margin-bottom: 6px;
+    color: gold;
+}
+
+input[type="text"],
+
+textarea {
+    min-height: 100px;
+}
+
+dialog {
+    max-width: 320px;
+    background: #2a1a14;
+    color: #eee;
+    border: 2px solid #8a3b2f;
+    border-radius: 8px;
+}
+
+dialog form, dialog p, dialog textarea, dialog input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 8px;
+}
+
+#tree {
+    position: relative;
+    width: 768px;
+    max-width: 100%;
+}
+
+#fireplace,
+#firewood,
+.ornament,
+.gift,
+#picker img,
+#readGift {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
+#canvas {
+    image-rendering: pixelated;
+}
